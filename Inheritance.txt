@@ -1,0 +1,179 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+/*
+================================================================================
+|   Abstract Contract: Employee                                                |
+|   This is the base contract. It's abstract because it contains a virtual     |
+|   function (getAnnualCost) that is not implemented. Abstract contracts       |
+|   cannot be deployed directly.                                               |
+================================================================================
+*/
+abstract contract Employee {
+    // Public state variables to store employee identification details.
+    uint public idNumber;
+    uint public managerId;
+
+    /**
+     * @dev Constructor to initialize the basic employee details.
+     * @param _idNumber The unique identifier for the employee.
+     * @param _managerId The identifier of the employee's manager.
+     */
+    constructor(uint _idNumber, uint _managerId) {
+        idNumber = _idNumber;
+        managerId = _managerId;
+    }
+
+    /**
+     * @dev A virtual function to be implemented by child contracts.
+     * It's meant to calculate the total annual cost of an employee.
+     * @return The annual cost as a uint.
+     */
+    function getAnnualCost() public view virtual returns (uint);
+}
+
+/*
+================================================================================
+|   Contract: Manager                                                          |
+|   This contract provides functionality for managing a list of direct reports.|
+|   It can be inherited by other contracts to add management capabilities.     |
+================================================================================
+*/
+contract Manager {
+    // An array to store the ID numbers of employees managed by this manager.
+    uint[] public employeeIds;
+
+    /**
+     * @dev Adds a new employee's ID to the list of reports.
+     * @param _id The ID number of the employee to add.
+     */
+    function addReport(uint _id) public {
+        employeeIds.push(_id);
+    }
+
+    /**
+     * @dev Resets the list of reports to an empty array.
+     */
+    function resetReports() public {
+        delete employeeIds;
+    }
+}
+
+
+/*
+================================================================================
+|   Child Contract: Salaried                                                   |
+|   Inherits from Employee. Represents an employee with a fixed annual salary. |
+================================================================================
+*/
+contract Salaried is Employee {
+    // Public state variable for the employee's fixed annual salary.
+    uint public annualSalary;
+
+    /**
+     * @dev Constructor for a Salaried employee.
+     * @param _annualSalary The fixed annual salary.
+     * @param _idNumber The unique identifier for the employee.
+     * @param _managerId The identifier of the employee's manager.
+     */
+    constructor(uint _annualSalary, uint _idNumber, uint _managerId) Employee(_idNumber, _managerId) {
+        annualSalary = _annualSalary;
+    }
+
+    /**
+     * @dev Overrides the base getAnnualCost function.
+     * For a salaried employee, the cost is simply their annual salary.
+     * @return The annual salary.
+     */
+    function getAnnualCost() public view override returns (uint) {
+        return annualSalary;
+    }
+}
+
+/*
+================================================================================
+|   Child Contract: Hourly                                                     |
+|   Inherits from Employee. Represents an employee paid by the hour.           |
+================================================================================
+*/
+contract Hourly is Employee {
+    // Public state variable for the employee's hourly rate.
+    uint public hourlyRate;
+
+    /**
+     * @dev Constructor for an Hourly employee.
+     * @param _hourlyRate The rate the employee is paid per hour.
+     * @param _idNumber The unique identifier for the employee.
+     * @param _managerId The identifier of the employee's manager.
+     */
+    constructor(uint _hourlyRate, uint _idNumber, uint _managerId) Employee(_idNumber, _managerId) {
+        hourlyRate = _hourlyRate;
+    }
+
+    /**
+     * @dev Overrides the base getAnnualCost function.
+     * Calculates the annual cost based on a standard 2080 work hours per year.
+     * @return The calculated annual cost (hourlyRate * 2080).
+     */
+    function getAnnualCost() public view override returns (uint) {
+        return hourlyRate * 2080;
+    }
+}
+
+/*
+================================================================================
+|   Grandchild Contract: Salesperson                                           |
+|   Inherits from Hourly. Represents a specific type of hourly employee.       |
+================================================================================
+*/
+contract Salesperson is Hourly {
+    /**
+     * @dev Constructor for a Salesperson. It passes all arguments up to the
+     * Hourly contract's constructor.
+     * @param _hourlyRate The rate the salesperson is paid per hour.
+     * @param _idNumber The unique identifier for the salesperson.
+     * @param _managerId The identifier of the salesperson's manager.
+     */
+    constructor(uint _hourlyRate, uint _idNumber, uint _managerId) Hourly(_hourlyRate, _idNumber, _managerId) {
+        // No additional setup is needed here for this example.
+    }
+}
+
+/*
+================================================================================
+|   Grandchild Contract: EngineeringManager                                    |
+|   Demonstrates multiple inheritance from Salaried and Manager.               |
+|   This contract represents a salaried employee who is also a manager.        |
+================================================================================
+*/
+contract EngineeringManager is Salaried, Manager {
+    /**
+     * @dev Constructor for an EngineeringManager.
+     * It calls the constructor of the Salaried parent contract.
+     * The Manager contract does not have a constructor, so it doesn't need
+     * to be explicitly called here.
+     * @param _annualSalary The fixed annual salary.
+     * @param _idNumber The unique identifier for the manager.
+     * @param _managerId The identifier of this manager's manager.
+     */
+    constructor(uint _annualSalary, uint _idNumber, uint _managerId) Salaried(_annualSalary, _idNumber, _managerId) {
+        // No additional setup is needed here for this example.
+    }
+}
+
+
+/*
+================================================================================
+|   Submission Contract                                                        |
+|   Use this contract to submit the addresses of your deployed contracts.      |
+================================================================================
+*/
+contract InheritanceSubmission {
+    address public salesPerson;
+    address public engineeringManager;
+
+    constructor(address _salesPerson, address _engineeringManager) {
+        salesPerson = _salesPerson;
+        engineeringManager = _engineeringManager;
+    }
+}

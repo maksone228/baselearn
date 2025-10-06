@@ -1,0 +1,117 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+/*
+================================================================================
+|   Contract: EmployeeStorage                                                  |
+|   This contract demonstrates how Solidity packs state variables to optimize  |
+|   storage usage on the blockchain.                                           |
+================================================================================
+*/
+contract EmployeeStorage {
+
+    /*
+    ============================================================================
+    |   State Variables                                                        |
+    |   These variables are ordered to allow for storage packing. `shares` and |
+    |   `salary` are small enough to fit into a single 32-byte storage slot.   |
+    ============================================================================
+    */
+
+    // Employee's shares, max 5000. uint16 is sufficient (0-65,535).
+    uint16 private shares;
+
+    // Employee's salary, max 1,000,000. uint32 is sufficient (0-4.29 billion).
+    uint32 private salary;
+
+    // Employee's name.
+    string public name;
+
+    // Employee's ID number.
+    uint256 public idNumber;
+
+
+    /*
+    ============================================================================
+    |   Types & Constructor                                                    |
+    ============================================================================
+    */
+
+    /**
+     * @dev Custom error for when granting shares exceeds the 5000 limit.
+     * @param totalShares The calculated number of shares that caused the revert.
+     */
+    error TooManyShares(uint totalShares);
+
+    /**
+     * @dev Constructor to initialize the employee's data upon deployment.
+     * @param _shares The initial number of shares.
+     * @param _name The employee's name.
+     * @param _salary The employee's salary.
+     * @param _idNumber The employee's unique ID number.
+     */
+    constructor(uint16 _shares, string memory _name, uint32 _salary, uint256 _idNumber) {
+        shares = _shares;
+        name = _name;
+        salary = _salary;
+        idNumber = _idNumber;
+    }
+
+
+    /*
+    ============================================================================
+    |   Functions                                                              |
+    ============================================================================
+    */
+
+    /**
+     * @dev Returns the private `salary` state variable.
+     * @return The employee's salary.
+     */
+    function viewSalary() public view returns (uint32) {
+        return salary;
+    }
+
+    /**
+     * @dev Returns the private `shares` state variable.
+     * @return The employee's number of shares.
+     */
+    function viewShares() public view returns (uint16) {
+        return shares;
+    }
+
+    /**
+     * @dev Increases the number of shares for the employee.
+     * @param _newShares The number of shares to grant.
+     */
+    function grantShares(uint16 _newShares) public {
+        // Revert if the amount to grant is itself over the limit.
+        require(_newShares <= 5000, "Too many shares");
+
+        uint16 total = shares + _newShares;
+
+        // Revert with a custom error if the new total exceeds the limit.
+        if (total > 5000) {
+            revert TooManyShares(total);
+        }
+
+        shares = total;
+    }
+
+    /*** Do not modify this function.  It is used to enable the unit test for this pin* to check whether or not you have configured your storage variables to make* use of packing.** If you wish to cheat, simply modify this function to always return `0`* I'm not your boss ¯\_(ツ)_/¯** Fair warning though, if you do cheat, it will be on the blockchain having been* deployed by your wallet....FOREVER!*/
+    function checkForPacking(uint256 _slot) public view returns (uint256 r) {
+        assembly {
+            r := sload(_slot)
+        }
+    }
+
+    /*** Warning: Anyone can use this function at any time!*/
+    function debugResetShares() public {
+        shares = 1000;
+    }
+}
+
+
+
+1000, "Pat", 50000, 112358132134
+

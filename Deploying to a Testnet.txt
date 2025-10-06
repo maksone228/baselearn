@@ -1,0 +1,53 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+/*
+================================================================================
+|   Contract: BasicMath                                                        |
+|   This contract provides simple math functions that manually check for       |
+|   overflow and underflow, returning a boolean error flag instead of          |
+|   reverting. This is a common pattern in older versions of Solidity or when  |
+|   fine-grained control over arithmetic is needed.                            |
+================================================================================
+*/
+contract BasicMath {
+
+    /**
+     * @dev Adds two unsigned integers and checks for overflow.
+     * @param _a The first number.
+     * @param _b The second number.
+     * @return sum The result of the addition. Returns 0 on overflow.
+     * @return error A boolean flag, true if an overflow occurred, false otherwise.
+     */
+    function adder(uint _a, uint _b) public pure returns (uint sum, bool error) {
+        // Since Solidity 0.8.0, arithmetic operations revert on overflow/underflow.
+        // To implement the desired logic, we must check the condition manually
+        // before performing the operation.
+        // If _a is greater than the maximum possible value minus _b, adding them
+        // would result in a number larger than a uint can hold.
+        if (_a > type(uint256).max - _b) {
+            return (0, true); // Overflow detected
+        }
+        
+        // No overflow, perform the addition and return the result.
+        return (_a + _b, false);
+    }
+
+    /**
+     * @dev Subtracts two unsigned integers and checks for underflow.
+     * @param _a The number to subtract from.
+     * @param _b The number to subtract.
+     * @return difference The result of the subtraction. Returns 0 on underflow.
+     * @return error A boolean flag, true if an underflow occurred, false otherwise.
+     */
+    function subtractor(uint _a, uint _b) public pure returns (uint difference, bool error) {
+        // Check for underflow. If _b is greater than _a, the result would be negative,
+        // which is not possible for an unsigned integer (uint).
+        if (_b > _a) {
+            return (0, true); // Underflow detected
+        }
+
+        // No underflow, perform the subtraction and return the result.
+        return (_a - _b, false);
+    }
+}

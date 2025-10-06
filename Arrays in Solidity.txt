@@ -1,0 +1,111 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+/*
+================================================================================
+|   Contract: ArraysExercise                                                   |
+|   This contract demonstrates creating and manipulating arrays in Solidity.   |
+================================================================================
+*/
+contract ArraysExercise {
+
+    /*
+    ============================================================================
+    |   State Variables                                                        |
+    ============================================================================
+    */
+
+    uint[] public numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    address[] public senders;
+    uint[] public timestamps;
+
+
+    /*
+    ============================================================================
+    |   Functions                                                              |
+    ============================================================================
+    */
+
+    /**
+     * @dev Returns the entire `numbers` storage array.
+     * @return A memory array containing all numbers.
+     */
+    function getNumbers() public view returns (uint[] memory) {
+        return numbers;
+    }
+
+    /**
+     * @dev Resets the `numbers` array to its initial state [1...10].
+     * This method is more gas-efficient than clearing and using a loop with push().
+     */
+    function resetNumbers() public {
+        delete numbers; // Clear the array first
+        numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    }
+
+    /**
+     * @dev Appends a given array of uints to the end of the `numbers` array.
+     * @param _toAppend The array of numbers to append.
+     */
+    function appendToNumbers(uint[] calldata _toAppend) public {
+        for (uint i = 0; i < _toAppend.length; i++) {
+            numbers.push(_toAppend[i]);
+        }
+    }
+
+    /**
+     * @dev Saves the caller's address and a given timestamp to storage arrays.
+     * @param _unixTimestamp The timestamp to save.
+     */
+    function saveTimestamp(uint _unixTimestamp) public {
+        senders.push(msg.sender);
+        timestamps.push(_unixTimestamp);
+    }
+
+    /**
+     * @dev Filters and returns timestamps and senders for dates after Y2K.
+     * @return filteredTimestamps An array of timestamps after Jan 1, 2000.
+     * @return filteredSenders An array of corresponding sender addresses.
+     */
+    function afterY2K() public view returns (uint[] memory filteredTimestamps, address[] memory filteredSenders) {
+        uint y2kTimestamp = 946702800;
+        uint count = 0;
+
+        // First, count how many timestamps match the filter to size the arrays.
+        for (uint i = 0; i < timestamps.length; i++) {
+            if (timestamps[i] > y2kTimestamp) {
+                count++;
+            }
+        }
+
+        // Create memory arrays of the correct size.
+        filteredTimestamps = new uint[](count);
+        filteredSenders = new address[](count);
+        uint currentIndex = 0;
+
+        // Populate the arrays with the filtered data.
+        for (uint i = 0; i < timestamps.length; i++) {
+            if (timestamps[i] > y2kTimestamp) {
+                filteredTimestamps[currentIndex] = timestamps[i];
+                filteredSenders[currentIndex] = senders[i];
+                currentIndex++;
+            }
+        }
+
+        return (filteredTimestamps, filteredSenders);
+    }
+
+    /**
+     * @dev Resets the `senders` storage array to be empty.
+     */
+    function resetSenders() public {
+        delete senders;
+    }
+
+    /**
+     * @dev Resets the `timestamps` storage array to be empty.
+     */
+    function resetTimestamps() public {
+        delete timestamps;
+    }
+}

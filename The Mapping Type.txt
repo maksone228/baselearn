@@ -1,0 +1,136 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+/*
+================================================================================
+|   Contract: FavoriteRecords                                                  |
+|   This contract demonstrates mappings to manage lists of approved records    |
+|   and individual user favorites.                                             |
+================================================================================
+*/
+contract FavoriteRecords {
+
+    /*
+    ============================================================================
+    |   Types & State Variables                                                |
+    ============================================================================
+    */
+
+    /**
+     * @dev Custom error to be thrown when a user tries to add a record
+     * that is not on the approved list.
+     * @param albumName The name of the unapproved album.
+     */
+    error NotApproved(string albumName);
+
+    // A list of all approved album names for easy retrieval.
+    string[] private approvedRecordNames;
+
+    // A mapping to quickly check if a record name is approved.
+    mapping(string => bool) public approvedRecords;
+
+    // A nested mapping to track which approved records a user has favorited.
+    // Structure: address => albumName => isFavorite (true/false)
+    mapping(address => mapping(string => bool)) private userFavorites;
+
+
+    /*
+    ============================================================================
+    |   Constructor & Setup                                                    |
+    ============================================================================
+    */
+
+    /**
+     * @dev The constructor runs once on deployment to load the initial list
+     * of approved albums into storage.
+     */
+    constructor() {
+        string[] memory initialRecords = new string[](9);
+        initialRecords[0] = "Thriller";
+        initialRecords[1] = "Back in Black";
+        initialRecords[2] = "The Bodyguard";
+        initialRecords[3] = "The Dark Side of the Moon";
+        initialRecords[4] = "Their Greatest Hits (1971-1975)";
+        initialRecords[5] = "Hotel California";
+        initialRecords[6] = "Come On Over";
+        initialRecords[7] = "Rumours";
+        initialRecords[8] = "Saturday Night Fever";
+
+        for (uint i = 0; i < initialRecords.length; i++) {
+            string memory recordName = initialRecords[i];
+            approvedRecords[recordName] = true;
+            approvedRecordNames.push(recordName);
+        }
+    }
+
+
+    /*
+    ============================================================================
+    |   Functions                                                              |
+    ============================================================================
+    */
+
+    /**
+     * @dev Returns the complete list of all approved record names.
+     * @return A memory array of strings containing all approved album names.
+     */
+    function getApprovedRecords() public view returns (string[] memory) {
+        return approvedRecordNames;
+    }
+
+    /**
+     * @dev Adds an album to the calling user's list of favorites.
+     * The album must exist in the `approvedRecords` mapping.
+     * @param _albumName The name of the album to add.
+     */
+    function addRecord(string memory _albumName) public {
+        if (!approvedRecords[_albumName]) {
+            revert NotApproved(_albumName);
+        }
+        userFavorites[msg.sender][_albumName] = true;
+    }
+
+    /**
+     * @dev Retrieves the list of favorite albums for a given user address.
+     * It iterates through all approved albums and checks which ones the user
+     * has marked as a favorite.
+     * @param _user The address of the user to query.
+     * @return A memory array of strings containing the user's favorite albums.
+     */
+    function getUserFavorites(address _user) public view returns (string[] memory) {
+        // First, count how many favorites the user has to size the array correctly.
+        uint favoriteCount = 0;
+        for (uint i = 0; i < approvedRecordNames.length; i++) {
+            if (userFavorites[_user][approvedRecordNames[i]]) {
+                favoriteCount++;
+            }
+        }
+
+        // Create a memory array of the correct size.
+        string[] memory favorites = new string[](favoriteCount);
+        uint currentIndex = 0;
+
+        // Populate the array with the user's favorited albums.
+        for (uint i = 0; i < approvedRecordNames.length; i++) {
+            if (userFavorites[_user][approvedRecordNames[i]]) {
+                favorites[currentIndex] = approvedRecordNames[i];
+                currentIndex++;
+            }
+        }
+
+        return favorites;
+    }
+
+    /**
+     * @dev Resets the favorites list for the calling user by setting all
+     * their favorited records to false.
+     * Note: This is gas-intensive as it iterates through all possible records.
+     */
+    function resetUserFavorites() public {
+        for (uint i = 0; i < approvedRecordNames.length; i++) {
+            if (userFavorites[msg.sender][approvedRecordNames[i]]) {
+                userFavorites[msg.sender][approvedRecordNames[i]] = false;
+            }
+        }
+    }
+}

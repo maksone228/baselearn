@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+/**
+ * @title UnburnableToken
+ * @dev A simple token contract where tokens can be claimed and safely transferred.
+ * This contract does not follow the ERC20 standard.
+ */
+contract UnburnableToken {
+
+    // --- Errors ---
+    error TokensClaimed();
+    error AllTokensClaimed();
+    error UnsafeTransfer(address to);
+    error InsufficientBalance(uint256 available, uint256 required);
+
+    // --- State Variables ---
+    mapping(address => uint256) public balances;
+    mapping(address => bool) private hasClaimed;
+
+    uint256 public totalSupply;
+    uint256 public totalClaimed;
+
+    // --- Constructor ---
+    /**
+     * @dev Sets the total supply of tokens upon deployment.
+     */
+    constructor() {
+        totalSupply = 100_000_000;
+    }
+
+    // --- Functions ---
+
+    /**
+     * @notice Allows a user to claim 1000 tokens, once per wallet.
+     * @dev Reverts if the user has already claimed or if all tokens are distributed.
+     */
+    function claim() public {
+        if (hasClaimed[msg.sender]) {
+            revert TokensClaimed();
+        }
+        if (totalClaimed >= totalSupply) {
+            revert AllTokensClaimed();
+        }
+
+        uint256 claimAmount = 1000;
+        // Ensure we don't claim more tokens than are available.
+        if (totalClaimed + claimAmount > totalSupply) {
+            claimAmount = totalSupply - totalClaimed;
+        }
+
+        hasClaimed[msg.sender] = true;
+        totalClaimed += claimAmount;
+        balances[msg.sender] += claimAmount;
+    }
+
+    /**
+     * @notice Transfers tokens from the sender to a specified address.
+     * @dev The transfer is only considered "safe" if the recipient is not the zero
+     * address and has a native ETH balance on the network.
+     * @param _to The address to transfer tokens to.
+     * @param _amount The amount of tokens to transfer.
+     */
+    function safeTransfer(address _to, uint256 _amount) public {
+        if (_to == address(0) || _to.balance == 0) {
+            revert UnsafeTransfer(_to);
+        }
+
+        uint256 senderBalance = balances[msg.sender];
+        if (senderBalance < _amount) {
+            revert InsufficientBalance(senderBalance, _amount);
+        }
+
+        balances[msg.sender] -= _amount;
+        balances[_to] += _amount;
+    }
+}

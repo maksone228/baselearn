@@ -1,0 +1,61 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+/*
+================================================================================
+|   Contract: ControlStructures                                                |
+|   This contract demonstrates various control structures in Solidity,         |
+|   including if/else, require, revert, and assert.                            |
+================================================================================
+*/
+contract ControlStructures {
+
+    /**
+     * @dev Custom error for the doNotDisturb function.
+     * @param time The invalid time that was provided.
+     */
+    error AfterHours(uint time);
+
+    /**
+     * @dev Implements the classic FizzBuzz problem.
+     * @param _number The input number to check.
+     * @return A string memory value: "FizzBuzz", "Fizz", "Buzz", or "Splat".
+     */
+    function fizzBuzz(uint _number) public pure returns (string memory) {
+        if (_number % 15 == 0) {
+            return "FizzBuzz";
+        } else if (_number % 3 == 0) {
+            return "Fizz";
+        } else if (_number % 5 == 0) {
+            return "Buzz";
+        } else {
+            return "Splat";
+        }
+    }
+
+    /**
+     * @dev Returns a status based on the time of day (in 24-hour format).
+     * @param _time The time to check, e.g., 1400 for 2:00 PM.
+     * @return A string memory value indicating the time of day status.
+     */
+    function doNotDisturb(uint _time) public pure returns (string memory) {
+        // Panic if time is invalid (e.g., 2400 or greater).
+        assert(_time < 2400);
+
+        // Revert with custom error if it's outside business hours.
+        if (_time > 2200 || _time < 800) {
+            revert AfterHours(_time);
+        }
+
+        // Revert with a string message if it's lunchtime.
+        require(_time < 1200 || _time > 1259, "At lunch!");
+
+        if (_time >= 800 && _time < 1200) {
+            return "Morning!";
+        } else if (_time >= 1300 && _time < 1800) {
+            return "Afternoon!";
+        } else { // This covers 1800 to 2200
+            return "Evening!";
+        }
+    }
+}

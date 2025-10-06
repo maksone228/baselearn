@@ -1,0 +1,70 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.17;
+
+/**
+ * @title SillyStringUtils
+ * @dev A library for performing silly operations on strings and related structs.
+ */
+library SillyStringUtils {
+    struct Haiku {
+        string line1;
+        string line2;
+        string line3;
+    }
+
+    /**
+     * @notice Appends a shruggie emoji to a string.
+     * @dev This is an internal function, so its code is embedded into the calling contract.
+     * @param _input The string to modify.
+     * @return The modified string.
+     */
+    function shruggie(string memory _input) internal pure returns (string memory) {
+        return string.concat(_input, unicode" 🤷");
+    }
+}
+
+/**
+ * @title ImportsExercise
+ * @dev This contract demonstrates how to import and use a library.
+ * It manages a Haiku and can modify it using the SillyStringUtils library.
+ */
+contract ImportsExercise {
+    // A public instance of the Haiku struct from the SillyStringUtils library.
+    SillyStringUtils.Haiku public haiku;
+
+    /**
+     * @notice Saves a three-line haiku to the contract's state.
+     * @param _line1 The first line of the haiku.
+     * @param _line2 The second line of the haiku.
+     * @param _line3 The third line of the haiku.
+     */
+    function saveHaiku(string memory _line1, string memory _line2, string memory _line3) public {
+        haiku.line1 = _line1;
+        haiku.line2 = _line2;
+        haiku.line3 = _line3;
+    }
+
+    /**
+     * @notice Returns the currently saved haiku.
+     * @return A Haiku struct from memory.
+     */
+    function getHaiku() public view returns (SillyStringUtils.Haiku memory) {
+        return haiku;
+    }
+
+    /**
+     * @notice Appends a shruggie emoji to the third line of the haiku.
+     * @dev This function does not modify the stored haiku. It returns a new,
+     * modified copy from memory. It calls the internal function from the library.
+     * @return The modified Haiku struct.
+     */
+    function shruggieHaiku() public view returns (SillyStringUtils.Haiku memory) {
+        // Create a copy of the haiku in memory to avoid modifying the state variable.
+        SillyStringUtils.Haiku memory modifiedHaiku = haiku;
+
+        // Use the imported library's internal function to modify the third line.
+        modifiedHaiku.line3 = SillyStringUtils.shruggie(haiku.line3);
+
+        return modifiedHaiku;
+    }
+}

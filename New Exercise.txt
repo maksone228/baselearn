@@ -1,0 +1,154 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+import "@openzeppelin/contracts/access/Ownable.sol";
+
+/**
+ * @title AddressBook
+ * @dev An ownable contract that stores a list of contacts.
+ * The owner can add and remove contacts, while anyone can view them.
+ */
+contract AddressBook is Ownable {
+    // --- Errors ---
+    error ContactNotFound(uint256 id);
+
+    // --- Structs ---
+    struct Contact {
+        uint256 id;
+        string firstName;
+        string lastName;
+        uint256[] phoneNumbers;
+    }
+
+    // --- State Variables ---
+
+    // Mapping from a contact ID to the contact's data.
+    mapping(uint256 => Contact) private contacts;
+    
+    // An array of all active contact IDs to enable iteration.
+    uint256[] private contactIds;
+
+    // Mapping from a contact ID to its index in the contactIds array.
+    // This allows for efficient deletion from the array.
+    mapping(uint256 => uint256) private contactIdToIndex;
+
+    // Counter to ensure unique contact IDs.
+    uint256 private nextContactId;
+
+    // --- Constructor ---
+    /**
+     * @dev Sets the initial owner of the contract.
+     * We initialize the contact ID counter to 1.
+     */
+    constructor(address initialOwner) Ownable(initialOwner) {
+        nextContactId = 1;
+    }
+
+    // --- Functions ---
+
+    /**
+     * @notice Adds a new contact to the address book.
+     * @dev Can only be called by the owner.
+     * @param _firstName The first name of the contact.
+     * @param _lastName The last name of the contact.
+     * @param _phoneNumbers An array of phone numbers for the contact.
+     */
+    function addContact(
+        string memory _firstName,
+        string memory _lastName,
+        uint256[] memory _phoneNumbers
+    ) public onlyOwner {
+        uint256 id = nextContactId;
+        contacts[id] = Contact(id, _firstName, _lastName, _phoneNumbers);
+        
+        contactIdToIndex[id] = contactIds.length;
+        contactIds.push(id);
+        
+        nextContactId++;
+    }
+
+    /**
+     * @notice Deletes a contact from the address book.
+     * @dev Can only be called by the owner. Reverts if the contact ID is not found.
+     * Uses the "swap and pop" method for efficient array removal.
+     * @param _id The ID of the contact to delete.
+     */
+    function deleteContact(uint256 _id) public onlyOwner {
+        // Check if the contact exists by checking its index. 
+        // An ID of 0 is invalid, and if the ID is valid, its index must be less than the array length.
+        if (contactIdToIndex[_id] == 0 && (_id == 0 || contactIds[contactIdToIndex[_id]] != _id)) {
+            revert ContactNotFound(_id);
+        }
+
+
+        uint256 indexToDelete = contactIdToIndex[_id];
+        uint256 lastId = contactIds[contactIds.length - 1];
+
+        // Swap the last element with the one to be deleted
+        contactIds[indexToDelete] = lastId;
+        contactIdToIndex[lastId] = indexToDelete;
+
+        // Remove the last element
+        contactIds.pop();
+        delete contactIdToIndex[_id];
+        delete contacts[_id];
+    }
+
+    /**
+     * @notice Retrieves a single contact by its ID.
+     * @dev Anyone can call this function. Reverts if the contact is not found.
+     * @param _id The ID of the contact to retrieve.
+     * @return The Contact struct data.
+     */
+    function getContact(uint256 _id) public view returns (Contact memory) {
+        // A contact's ID is never 0, so if we get the default value, it doesn't exist.
+        if (contacts[_id].id == 0) {
+            revert ContactNotFound(_id);
+        }
+        return contacts[_id];
+    }
+
+    /**
+     * @notice Retrieves all contacts in the address book.
+     * @dev Anyone can call this function.
+     * @return An array of all Contact structs.
+     */
+    function getAllContacts() public view returns (Contact[] memory) {
+        Contact[] memory allContacts = new Contact[](contactIds.length);
+        for (uint256 i = 0; i < contactIds.length; i++) {
+            uint256 id = contactIds[i];
+            allContacts[i] = contacts[id];
+        }
+        return allContacts;
+    }
+
+    /*
+    --- Bonus Question Answer ---
+    Question: Why can’t we just use the automatically generated getter for contacts?
+
+    Answer: The `contacts` mapping is private, so Solidity doesn't create a public getter.
+    Even if it were public, the auto-generated getter would only allow retrieving one 
+    contact at a time by its ID (e.g., `contacts(some_id)`). There is no built-in way 
+    to get all values from a mapping at once or to iterate over its keys. Therefore, we 
+    must implement our own `getAllContacts` function and maintain a separate array of 
+    contact IDs (`contactIds`) to make iteration possible.
+    */
+}
+
+/**
+ * @title AddressBookFactory
+ * @dev A factory contract to deploy new instances of the AddressBook contract.
+ */
+contract AddressBookFactory {
+    /**
+     * @notice Deploys a new AddressBook contract and makes the caller its owner.
+     * @return The address of the newly deployed AddressBook contract.
+     */
+    function deploy() public returns (address) {
+        // Create a new instance of the AddressBook contract, passing the caller
+        // as the initial owner directly to the constructor.
+        AddressBook newBook = new AddressBook(msg.sender);
+        
+        return address(newBook);
+    }
+}

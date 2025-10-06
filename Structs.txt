@@ -1,0 +1,113 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+/*
+================================================================================
+|   Contract: GarageManager                                                    |
+|   This contract demonstrates the use of structs, mappings, and arrays to     |
+|   manage a collection of cars for different users.                           |
+================================================================================
+*/
+contract GarageManager {
+
+    /*
+    ============================================================================
+    |   Types & State Variables                                                |
+    ============================================================================
+    */
+
+    /**
+     * @dev Defines the structure for a Car object.
+     * @param make The manufacturer of the car (e.g., "Toyota").
+     * @param model The model of the car (e.g., "Camry").
+     * @param color The color of the car (e.g., "Blue").
+     * @param numberOfDoors The number of doors the car has.
+     */
+    struct Car {
+        string make;
+        string model;
+        string color;
+        uint numberOfDoors;
+    }
+
+    /**
+     * @dev A mapping from an owner's address to an array of their cars.
+     * Each user can own multiple cars, stored in a dynamic array.
+     */
+    mapping(address => Car[]) public garage;
+
+    /**
+     * @dev Custom error to be thrown when a user tries to access a car
+     * at an index that does not exist in their garage.
+     * @param index The invalid index that was provided.
+     */
+    error BadCarIndex(uint index);
+
+
+    /*
+    ============================================================================
+    |   Functions                                                              |
+    ============================================================================
+    */
+
+    /**
+     * @dev Adds a new car to the garage of the calling user (msg.sender).
+     * @param _make The make of the new car.
+     * @param _model The model of the new car.
+     * @param _color The color of the new car.
+     * @param _numberOfDoors The number of doors for the new car.
+     */
+    function addCar(string memory _make, string memory _model, string memory _color, uint _numberOfDoors) public {
+        Car memory newCar = Car({
+            make: _make,
+            model: _model,
+            color: _color,
+            numberOfDoors: _numberOfDoors
+        });
+        garage[msg.sender].push(newCar);
+    }
+
+    /**
+     * @dev Retrieves all cars owned by the calling user.
+     * @return An array of Car structs stored in memory.
+     */
+    function getMyCars() public view returns (Car[] memory) {
+        return garage[msg.sender];
+    }
+
+    /**
+     * @dev Retrieves all cars owned by a specific user address.
+     * @param _user The address of the user whose cars to retrieve.
+     * @return An array of Car structs for the specified user.
+     */
+    function getUserCars(address _user) public view returns (Car[] memory) {
+        return garage[_user];
+    }
+
+    /**
+     * @dev Updates the details of an existing car in the user's garage.
+     * @param _index The index of the car to update in the user's garage array.
+     * @param _make The new make for the car.
+     * @param _model The new model for the car.
+     * @param _color The new color for the car.
+     * @param _numberOfDoors The new number of doors for the car.
+     */
+    function updateCar(uint _index, string memory _make, string memory _model, string memory _color, uint _numberOfDoors) public {
+        Car[] storage myCars = garage[msg.sender];
+        if (_index >= myCars.length) {
+            revert BadCarIndex(_index);
+        }
+
+        myCars[_index].make = _make;
+        myCars[_index].model = _model;
+        myCars[_index].color = _color;
+        myCars[_index].numberOfDoors = _numberOfDoors;
+    }
+
+    /**
+     * @dev Deletes all cars from the calling user's garage.
+     */
+    function resetMyGarage() public {
+        delete garage[msg.sender];
+    }
+}
